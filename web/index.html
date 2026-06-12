@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Moja Nawigacja OSM</title>
+
+    <!-- Dołączamy style biblioteki Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        /* Mapa musi mieć zdefiniowaną wysokość! */
+        body { margin: 0; padding: 0; }
+        #map { height: 100vh; width: 100vw; }
+    </style>
+</head>
+<body>
+
+<!-- Tu pojawi się nasza mapa -->
+<div id="map"></div>
+
+<!-- Dołączamy skrypty biblioteki Leaflet -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    // 1. Inicjalizacja mapy (ustawiamy widok domyślny na Kraków, zoom 13)
+    var map = L.map('map').setView([50.0647, 19.9450], 13);
+
+    // 2. Podłączenie darmowych kafelków z OpenStreetMap
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // 3. Wczytanie naszego pliku z trasą z C++
+    fetch('route.geojson')
+        .then(response => response.json())
+        .then(data => {
+            // Konfiguracja wyglądu linii (gruba, czerwona)
+            var routeStyle = {
+                "color": "#bb1111",
+                "weight": 4,
+                "opacity": 0.8
+            };
+
+            // Dodanie trasy do mapy
+            var geojsonLayer = L.geoJSON(data, {
+                style: routeStyle
+            }).addTo(map);
+
+            // Sprytny trik: automatycznie centrujemy i przybliżamy mapę tak,
+            // aby cała znaleziona trasa idealnie mieściła się na ekranie!
+            map.fitBounds(geojsonLayer.getBounds());
+        })
+        .catch(error => console.error('Błąd wczytywania trasy. Upewnij się, że plik route.geojson istnieje!', error));
+</script>
+</body>
+</html>
