@@ -30,3 +30,12 @@ Dodałem opis i strukturę tych plików w `README.md`.
 Zautomatyzowałem uruchamianie, napisałem instrukcję oraz skrypty w `README.md`.
 
 ---
+### Przygotowanie pod Benchmark
+Przygotowałem funkcję `time_of_algorithm` która mierzy czas wykonania funkcji.
+Wykorzystam ją do porównania czasu różnych algorytmów.
+
+---
+### A*
+Napisałem A* który właściwie był tylko lekkim przerobieniem Dijkstry (o heurystykę celu), a już zmniejszył czas.
+
+---
