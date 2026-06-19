@@ -9,14 +9,16 @@
 
 #include "dijkstra.hpp"
 #include "a_star.hpp"
-
+#include "alt.hpp"
 
 int main() {
-    std::string map = "malopolska";
+    std::string map = "poland";
     std::string pbf_file = "../data/" + map + ".osm.pbf";
     std::string bin_file = "../data/" + map + ".graph";
+    std::string lm_file  = "../data/" + map + ".landmarks";
     std::string geojson_file = "../web/route.geojson";
     Graph my_graph;
+    LandmarkData my_landmarks;
 
     // PREPROCESSING PBF LUB ŁADOWANIE Z BIN
     if (std::filesystem::exists(bin_file)) {
@@ -28,27 +30,41 @@ int main() {
         save_graph_to_binary(my_graph, bin_file);
     }
 
+    // PREPROCESSING LUB ŁADOWANIE LANDMARKÓW
+    if (std::filesystem::exists(lm_file)) {
+        std::cout << "Wczytuję landmarki z pliku binarnego...\n";
+        load_landmarks_from_binary(my_landmarks, lm_file);
+    } else {
+        std::cout << "Brak pliku z landmarkami. Wykonuje preprocessing...\n";
+        preprocess_landmarks(my_graph, my_landmarks, 16);
+        save_landmarks_to_binary(my_landmarks, lm_file);
+    }
 
     // Znajdujemy ID węzłów
-    int64_t start_id = find_closest_node(my_graph, 50.06143, 19.93736); // Rynek
-    int64_t end_id = find_closest_node(my_graph, 49.98310, 20.05560);   // Wieliczka
+    int32_t start_id = find_closest_node(my_graph, 50.06143, 19.93736); // Rynek
+    int32_t end_id = find_closest_node(my_graph, 54.796060, 18.115857);   // Odargowo
 
+    if (start_id == -1 || end_id == -1) {
+        std::cerr << "Nie znaleziono węzłów początkowych!\n";
+        return 1;
+    }
 
-    // NAJKÓRTSZA TRASA Z RYNKU DO WIELICZKI (z pomiarem czasu)
+    // NAJKÓRTSZA TRASA Z RYNKU DO ODARGOWA (z pomiarem czasu)
     std::vector<Node> path;
     double time;
 
     time = time_of_algorithm([&](){path = run_dijkstra(my_graph, start_id, end_id);});
-
     std::cout << "Czas wyliczenia najkrótszej trasy Dijkstra: " << time << " s\n";
 
     time = time_of_algorithm([&](){path = run_a_star(my_graph, start_id, end_id);});
-
     std::cout << "Czas wyliczenia najkrótszej trasy A*: " << time << " s\n";
 
+    time = time_of_algorithm([&](){path = run_alt(my_graph, my_landmarks, start_id, end_id);});
+    std::cout << "Czas wyliczenia najkrótszej trasy ALT: " << time << " s\n";
         
     // Zapis do GeoJSON
     save_to_geojson(path, geojson_file);
     std::cout << "Trasa wyznaczona i zaktualizowana w przeglądarce.\n";
 
+    return 0;
 }

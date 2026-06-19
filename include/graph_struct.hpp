@@ -2,17 +2,17 @@
 #define PITZ_GRAPH_HPP
 
 #include <vector>
-#include <unordered_map>
 #include <cstdint>
 
 // krawędź skierowana
 struct Edge {
-    int64_t target_id;
+    int32_t target_id; // wewnętrzny ID
     double weight; // Dystans w metrach
 };
 
 // skrzyżowanie z wspołrzędnymi
 struct GraphNode {
+    int64_t osm_id; // Oryginalne ID osm
     double lat;
     double lon;
     std::vector<Edge> edges;
@@ -23,6 +23,6 @@ struct Node {
     double lon;
 };
 
-using Graph = std::unordered_map<int64_t, GraphNode>;
+using Graph = std::vector<GraphNode>;
 
 #endif //PITZ_GRAPH_HPP

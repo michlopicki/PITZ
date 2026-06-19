@@ -9,17 +9,16 @@ void save_graph_to_binary(const Graph& graph, const std::string& filename) {
     size_t graph_size = graph.size();
     file.write(reinterpret_cast<const char*>(&graph_size), sizeof(graph_size));
 
-    for (const auto& [node_id, node_data] : graph) {
-        file.write(reinterpret_cast<const char*>(&node_id), sizeof(node_id));
-        file.write(reinterpret_cast<const char*>(&node_data.lat), sizeof(node_data.lat));
-        file.write(reinterpret_cast<const char*>(&node_data.lon), sizeof(node_data.lon));
+    for (const auto& node_data : graph) {
+        file.write(reinterpret_cast<const char*>(&node_data.osm_id), sizeof(int64_t));
+        file.write(reinterpret_cast<const char*>(&node_data.lat), sizeof(double));
+        file.write(reinterpret_cast<const char*>(&node_data.lon), sizeof(double));
 
         size_t edges_count = node_data.edges.size();
-        file.write(reinterpret_cast<const char*>(&edges_count), sizeof(edges_count));
+        file.write(reinterpret_cast<const char*>(&edges_count), sizeof(size_t));
 
         if (edges_count > 0) {
-            file.write(reinterpret_cast<const char*>(node_data.edges.data()), 
-                       edges_count * sizeof(Edge));
+            file.write(reinterpret_cast<const char*>(node_data.edges.data()), edges_count * sizeof(Edge));
         }
     }
     file.close();
@@ -33,24 +32,72 @@ void load_graph_from_binary(Graph& graph, const std::string& filename) {
     size_t graph_size;
     file.read(reinterpret_cast<char*>(&graph_size), sizeof(graph_size));
 
+    graph.resize(graph_size);
     for (size_t i = 0; i < graph_size; ++i) {
-        int64_t node_id;
-        GraphNode node_data;
-        size_t edges_count;
+        file.read(reinterpret_cast<char*>(&graph[i].osm_id), sizeof(int64_t));
+        file.read(reinterpret_cast<char*>(&graph[i].lat), sizeof(double));
+        file.read(reinterpret_cast<char*>(&graph[i].lon), sizeof(double));
 
-        file.read(reinterpret_cast<char*>(&node_id), sizeof(node_id));
-        file.read(reinterpret_cast<char*>(&node_data.lat), sizeof(node_data.lat));
-        file.read(reinterpret_cast<char*>(&node_data.lon), sizeof(node_data.lon));
-        file.read(reinterpret_cast<char*>(&edges_count), sizeof(edges_count));
+        size_t edges_count;
+        file.read(reinterpret_cast<char*>(&edges_count), sizeof(size_t));
 
         if (edges_count > 0) {
-            node_data.edges.resize(edges_count);
-            file.read(reinterpret_cast<char*>(node_data.edges.data()), 
-                      edges_count * sizeof(Edge));
+            graph[i].edges.resize(edges_count);
+            file.read(reinterpret_cast<char*>(graph[i].edges.data()), edges_count * sizeof(Edge));
         }
-        
-        graph[node_id] = std::move(node_data);
     }
     file.close();
     std::cout << "Wczytano graf z pliku\n";
+}
+
+// ZAPIS LANDMARKÓW
+void save_landmarks_to_binary(const LandmarkData& ld, const std::string& filename) {
+    std::ofstream file(filename, std::ios::binary);
+
+    size_t l_count = ld.landmark_ids.size();
+    file.write(reinterpret_cast<const char*>(&l_count), sizeof(l_count));
+    
+    if (l_count > 0) {
+        file.write(reinterpret_cast<const char*>(ld.landmark_ids.data()), l_count * sizeof(int32_t));
+    }
+
+    size_t dists_size = ld.dist_to_landmark.size();
+    file.write(reinterpret_cast<const char*>(&dists_size), sizeof(dists_size));
+
+    if (dists_size > 0) {
+        file.write(reinterpret_cast<const char*>(ld.dist_to_landmark.data()), dists_size * sizeof(double));
+        file.write(reinterpret_cast<const char*>(ld.dist_from_landmark.data()), dists_size * sizeof(double));
+    }
+
+    file.close();
+    std::cout << "Zserializowano dane landmarków do pliku: " << filename << "\n";
+}
+
+// ODCZYT LANDMARKÓW
+bool load_landmarks_from_binary(LandmarkData& ld, const std::string& filename) {
+    std::ifstream file(filename, std::ios::binary);
+    if (!file.is_open()) return false;
+
+    size_t l_count;
+    if (!file.read(reinterpret_cast<char*>(&l_count), sizeof(l_count))) return false;
+
+    ld.landmark_ids.resize(l_count);
+    if (l_count > 0) {
+        file.read(reinterpret_cast<char*>(ld.landmark_ids.data()), l_count * sizeof(int32_t));
+    }
+
+    size_t dists_size;
+    file.read(reinterpret_cast<char*>(&dists_size), sizeof(dists_size));
+
+    ld.dist_to_landmark.resize(dists_size);
+    ld.dist_from_landmark.resize(dists_size);
+
+    if (dists_size > 0) {
+        file.read(reinterpret_cast<char*>(ld.dist_to_landmark.data()), dists_size * sizeof(double));
+        file.read(reinterpret_cast<char*>(ld.dist_from_landmark.data()), dists_size * sizeof(double));
+    }
+
+    file.close();
+    std::cout << "Wczytano landmarki z pliku!\n";
+    return true;
 }

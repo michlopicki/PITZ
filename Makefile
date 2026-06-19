@@ -3,7 +3,7 @@
 all: run
 
 build:
-	cmake -S . -B build
+	cmake -DCMAKE_BUILD_TYPE=Release -S . -B build
 	$(MAKE) -C build pitz
 
 run: build

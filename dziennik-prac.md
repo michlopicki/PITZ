@@ -39,3 +39,31 @@ Wykorzystam ją do porównania czasu różnych algorytmów.
 Napisałem A* który właściwie był tylko lekkim przerobieniem Dijkstry (o heurystykę celu), a już zmniejszył czas.
 
 ---
+## ALT
+
+### Landmarki
+Zacząłem od stworzenia struktury landmarków i napisania serializatora, żeby nie liczyć ich za każdym razem.
+Na razie losuje Landmarki ale potem zmienie na wybieranie najdalszych od siebie. 
+Policzyłem landmarki dla Małopolski, 
+ale jak próbowałem policzyć landmarki dla całej polski to komputer zacinał się na pierwszym i liczył w nieskończoność.
+Musiałem przerzucić się na serwer studencki miracle.tcs.uj.edu.pl, 
+na którym policzenie landmarków dla Polski zajęło około 25 minut.
+Plik z Landmarkami zajmuje ok 10 GB i jest problem z pamięcią na serwerze. 
+
+Jak kiedyś wspominali na zejęciach że na student.tcs.uj.edu.pl jest doadkowe 64GB.
+Rzeczywiście to znalazłem i tam bez problemu zmieściły się wszystie mapy, landmarki i grafy dla Polski.
+
+### Nie Unordered Map
+Postanowiłem przerobić sposób przechowywania grafu. 
+Unordered map jest bardzo wygodny, ale nie wydajny (rozrzucony po pamięci) i ma dodatkowy narzut pamięci.
+Lepiej jest przy wczytywaniu i budowaniu grafu zmapować ID i ustawić je po kolei.
+
+
+### ALT właściwy
+Napisałem ALT, po problemach z Landmarkami sam algorytm był dość prosty do napisania. 
+Bez żadnych optymalizacji (w tym losowe landmarki) porównanie na trasie z rynku w Krakowie do Odargowa nad morzem wygląda tak:
+
+| Dijkstra  | A*    | ALT   |
+|-----------|-------|-------|
+| 10.04s    | 3.86s | 1.65s |
+

@@ -8,18 +8,25 @@
 #include <cstring>
 #include <iostream>
 
-// REFERENCJA do grafu
 GraphBuilderHandler::GraphBuilderHandler(Graph& g) : graph(g) {}
 
+int32_t GraphBuilderHandler::get_or_create_node(int64_t osm_id, double lat, double lon) {
+    auto it = osm_to_internal.find(osm_id);
+    if (it != osm_to_internal.end()) {
+        return it->second;
+    }
+    int32_t new_id = graph.size();
+    osm_to_internal[osm_id] = new_id;
+    graph.push_back({osm_id, lat, lon, {}});
+    return new_id;
+}
+
 void GraphBuilderHandler::way(const osmium::Way& way) {
-    // FILTROWANIE
-    // tag highway -> (ulice, ścieżki)
     const char* highway = way.tags().get_value_by_key("highway");
     if (!highway) return;
 
-    // jednokierunkowe
     bool is_oneway = false;
-    bool reverse_oneway = false; // ulica jednokierunkowa pod prąd
+    bool reverse_oneway = false;
 
     const char* oneway = way.tags().get_value_by_key("oneway");
     if (oneway) {
@@ -31,7 +38,6 @@ void GraphBuilderHandler::way(const osmium::Way& way) {
         }
     }
 
-    // BUDOWA KRAWĘDZI
     const auto& nodes = way.nodes();
     if (nodes.size() < 2) return;
 
@@ -39,20 +45,13 @@ void GraphBuilderHandler::way(const osmium::Way& way) {
         const auto& n1 = nodes[i];
         const auto& n2 = nodes[i + 1];
 
-        // brak współrzędnych
         if (!n1.location().valid() || !n2.location().valid()) continue;
 
-        int64_t id1 = n1.ref();
-        int64_t id2 = n2.ref();
+        int32_t id1 = get_or_create_node(n1.ref(), n1.location().lat(), n1.location().lon());
+        int32_t id2 = get_or_create_node(n2.ref(), n2.location().lat(), n2.location().lon());
 
-        // Inicjalizujemy węzły w grafie
-        if (graph.find(id1) == graph.end()) graph[id1] = {n1.location().lat(), n1.location().lon(), {}};
-        if (graph.find(id2) == graph.end()) graph[id2] = {n2.location().lat(), n2.location().lon(), {}};
-
-        // Obliczamy odległość w metrach
         double dist = osmium::geom::haversine::distance(n1.location(), n2.location());
 
-        // Dodajemy połączenia
         if (!reverse_oneway) {
             graph[id1].edges.push_back({id2, dist});
         }
@@ -64,6 +63,7 @@ void GraphBuilderHandler::way(const osmium::Way& way) {
 
 void build_graph_from_pbf(Graph& graph, const std::string& filename) {
     try {
+        graph.clear();
         osmium::io::Reader reader{filename, osmium::osm_entity_bits::node | osmium::osm_entity_bits::way};
 
         using IndexType = osmium::index::map::SparseMemArray<osmium::unsigned_object_id_type, osmium::Location>;
@@ -79,6 +79,7 @@ void build_graph_from_pbf(Graph& graph, const std::string& filename) {
 
         reader.close();
 
+        graph.shrink_to_fit();
         std::cout << "Gotowe. Wczytano skrzyżowań: " << graph.size() << std::endl;
 
     } catch (const std::exception& e) {
