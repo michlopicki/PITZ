@@ -15,14 +15,20 @@ Porównanie kilku różnych algorytmów wyznaczających trasy i przetestowanie i
 PITZ/       
 ├── data/                    
 │   ├── *.osm.pbf            # Mapa z OpenStreetMap
-│   └── *.graph              # Zserializowany binarny graf
+│   ├── *.graph              # Zserializowany binarny graf
+│   └── *.landmarks          # Zserializowane landmarki do ALT
 ├── include/                 
 │   ├── graph_struct.hpp     # Definicje struktur (Node, GraphNode, Edge, Graph)
 │   ├── builder.hpp          # Klasa budująca graf z pbf
-│   ├── dijkstra.hpp         # Funkcja szukająca najkrótszej trasy: Dijkstra
+│   ├── benchmark.hpp        # Funkcje do porównywania czasów
 │   ├── map_tools.hpp        # Dodatkowe narzędzia
 │   ├── serializer.hpp       # Funkcje do zapisu/odczytu binarnego grafu
-│   └── web_tools.hpp        # Funkcje do rysowania mapy na stronie
+│   ├── web_tools.hpp        # Funkcje do rysowania mapy na stronie
+│   │                        # Funkcje szukająca najkrótszej trasy:
+│   ├── dijkstra.hpp
+│   ├── a_star.hpp
+│   └── alt.hpp
+│
 ├── src/                     
 │   ├── main.cpp             # Główna logika
 │   ├── *.cpp                # Odpowiednie implementacje funkcji
