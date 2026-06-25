@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <random>
 #include <tuple>
+#include "map_tools.hpp"
 
 void preprocess_landmarks(const Graph& graph, LandmarkData& ld, int k_landmarks) {
     std::cout << "Rozpoczynam preprocessing Landmarków ALT...\n";
@@ -14,18 +15,31 @@ void preprocess_landmarks(const Graph& graph, LandmarkData& ld, int k_landmarks)
 
     if (graph.empty()) return;
 
-    // Wybór losowych landmarków
-    std::vector<int32_t> all_nodes;
-    all_nodes.reserve(graph.size());
-    for (size_t i = 0; i < graph.size(); ++i) {
-        all_nodes.push_back(i);
-    }
+    // Wybór stałych landmarków na obwodzie Polski (landmarki.png)
+    std::vector<std::pair<double, double>> landmark_coords = {
+        {51.9509, 14.7293}, // Gubin
+        {54.3584, 19.6824}, // Frombork
+        {54.3140, 21.6559}, // Rudziszki
+        {54.3002, 23.1098}, // Budzisko
+        {53.5101, 23.6491}, // Kuźnica
+        {52.0765, 23.6222}, // Terespol
+        {50.2829, 23.5798}, // Hrebenne
+        {49.1052, 22.6492}, // Ustrzyki Górne
+        {49.3009, 20.9365}, // Leluchów
+        {49.5038, 18.9733}, // Zwardoń
+        {50.1073, 16.6956}, // Boboszów
+        {50.8856, 14.8326}, // Porajów
+        {52.6163, 14.6279}, // Kostrzyn nad Odrą
+        {53.8270, 14.3357}, // Świnoujście
+        {54.5382, 16.5412}, // Jarosławiec
+        {54.7901, 18.4087}  // Władysławowo
+    };
 
-    std::mt19937 rng(42);
-    std::shuffle(all_nodes.begin(), all_nodes.end(), rng);
-
-    for (int i = 0; i < k_landmarks && i < all_nodes.size(); ++i) {
-        ld.landmark_ids.push_back(all_nodes[i]);
+    for (const auto& coord : landmark_coords) {
+        int32_t node_id = find_closest_node(graph, coord.first, coord.second);
+        if (node_id != -1) {
+            ld.landmark_ids.push_back(node_id);
+        }
     }
 
     size_t l_count = ld.landmark_ids.size();

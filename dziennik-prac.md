@@ -67,3 +67,10 @@ Bez żadnych optymalizacji (w tym losowe landmarki) porównanie na trasie z rynk
 |-----------|-------|-------|
 | 10.04s    | 3.86s | 1.65s |
 
+### Lepsze landmarki
+Troche pobawiłem się z wyborem landmarków i ostatecznie zdecydowałem się wybrać je ręcznie na granicy Polski:
+
+![](landmarki.png)
+
+I rzeczywiście po wybraniu, a nie losowaniu landmarków szukanie trasy przyspieszyło o około 20 %
+
