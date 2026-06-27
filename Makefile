@@ -7,10 +7,13 @@ build:
 	$(MAKE) -C build pitz
 
 run: build
-	cd build && ./pitz
+	cd build && ./pitz --verbose
 
 clean:
 	rm -rf build
+
+benchmark: build
+	cd build && ./pitz --benchmark
 
 maps:
 	mkdir -p data

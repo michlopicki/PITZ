@@ -74,3 +74,20 @@ Troche pobawiłem się z wyborem landmarków i ostatecznie zdecydowałem się wy
 
 I rzeczywiście po wybraniu, a nie losowaniu landmarków szukanie trasy przyspieszyło o około 20 %
 
+---
+## Benchmark
+
+Dodałem opcję Benchmarku algorytmów, żeby dobrze sprawdzać, 
+czy różne heurystyki i nowe algorytmy rzeczywiście i o ile przyspieszają
+```shell
+make benchmark
+```
+wynik dla 50 par losowych punktów na zaklepanych do tego momentu algorytmach:
+
+| Algorithm | Total Time (s) | Avg Time/Query (ms) | Speedup vs Dijkstra |
+|-----------|----------------|---------------------|---------------------|
+| Dijkstra  | 276.82         | 5536.41             | 1.00x               |
+| A*        | 89.34          | 1786.77             | 3.10x               |
+| ALT       | 45.87          | 917.41              | 6.03x               |
+
+---

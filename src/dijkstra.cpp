@@ -3,6 +3,7 @@
 #include <limits>
 #include <queue>
 #include <algorithm>
+#include "global.hpp"
 
 // DIJKSTRA
 std::vector<Node> run_dijkstra(const Graph& graph, int32_t start_node, int32_t end_node) {
@@ -40,7 +41,7 @@ std::vector<Node> run_dijkstra(const Graph& graph, int32_t start_node, int32_t e
     std::vector<Node> path;
 
     if (distances[end_node] == std::numeric_limits<double>::max()) {
-        std::cout << "Nie udało się znaleźć trasy pomiędzy punktami\n";
+        if (VERBOSE) std::cout << "Nie udało się znaleźć trasy pomiędzy punktami\n";
         return path;
     }
 
@@ -52,6 +53,6 @@ std::vector<Node> run_dijkstra(const Graph& graph, int32_t start_node, int32_t e
     path.push_back({graph[start_node].lat, graph[start_node].lon});
     std::reverse(path.begin(), path.end());
 
-    std::cout << "Znaleziono trasę, długość: " << distances[end_node] / 1000.0 << " km\n";
+    if (VERBOSE) std::cout << "Znaleziono trasę, długość: " << distances[end_node] / 1000.0 << " km\n";
     return path;
 }

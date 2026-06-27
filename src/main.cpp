@@ -4,14 +4,30 @@
 #include "web_tools.hpp"
 #include "map_tools.hpp"
 #include "benchmark.hpp"
+#include "global.hpp"
 #include <iostream>
 #include <filesystem>
+#include <string>
 
 #include "dijkstra.hpp"
 #include "a_star.hpp"
 #include "alt.hpp"
+#include "alt_active_ld.hpp"
 
-int main() {
+int main(int argc, char* argv[]) {
+    bool benchmark_arg = false;
+    VERBOSE = false;
+
+    // Przetwarzanie argumentów
+    for (int i = 1; i < argc; ++i) {
+        std::string arg = argv[i];
+        if (arg == "--benchmark") {
+            benchmark_arg = true;
+        } else if (arg == "--verbose") {
+            VERBOSE = true;
+        }
+    }
+
     std::string map = "poland";
     std::string pbf_file = "../data/" + map + ".osm.pbf";
     std::string bin_file = "../data/" + map + ".graph";
@@ -38,6 +54,12 @@ int main() {
         std::cout << "Brak pliku z landmarkami. Wykonuje preprocessing...\n";
         preprocess_landmarks(my_graph, my_landmarks, 16);
         save_landmarks_to_binary(my_landmarks, lm_file);
+    }
+
+    // BENCHMARK?
+    if (benchmark_arg) {
+        run_benchmark(my_graph, my_landmarks, 50);
+        return 0;
     }
 
     // Znajdujemy ID węzłów

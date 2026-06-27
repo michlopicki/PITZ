@@ -6,9 +6,10 @@
 #include <random>
 #include <tuple>
 #include "map_tools.hpp"
+#include "global.hpp"
 
 void preprocess_landmarks(const Graph& graph, LandmarkData& ld, int k_landmarks) {
-    std::cout << "Rozpoczynam preprocessing Landmarków ALT...\n";
+    if (VERBOSE) std::cout << "Rozpoczynam preprocessing Landmarków ALT...\n";
     ld.landmark_ids.clear();
     ld.dist_to_landmark.clear();
     ld.dist_from_landmark.clear();
@@ -60,7 +61,7 @@ void preprocess_landmarks(const Graph& graph, LandmarkData& ld, int k_landmarks)
     // Dijkstra od i do każdego Landmarku
     for (size_t i = 0; i < l_count; ++i) {
         int32_t L = ld.landmark_ids[i];
-        std::cout << "Wyliczanie najkrótszych ścieżek dla Landmarku " << (i+1) << "/" << l_count << "...\n";
+        if (VERBOSE) std::cout << "Wyliczanie najkrótszych ścieżek dla Landmarku " << (i+1) << "/" << l_count << "...\n";
 
         // DIJKSTRA z landmarku (forward)
         {
@@ -116,7 +117,7 @@ void preprocess_landmarks(const Graph& graph, LandmarkData& ld, int k_landmarks)
             }
         }
     }
-    std::cout << "Preprocessing ALT zakończony\n";
+    if (VERBOSE) std::cout << "Preprocessing ALT zakończony\n";
 }
 
 std::vector<Node> run_alt(const Graph& graph, const LandmarkData& ld, int32_t start_node, int32_t end_node) {
@@ -132,22 +133,29 @@ std::vector<Node> run_alt(const Graph& graph, const LandmarkData& ld, int32_t st
     
     size_t l_count = ld.landmark_ids.size();
 
-    auto get_heuristic = [&](int32_t u, int32_t t) -> double {
-        if (u == t) return 0.0;
+    struct StandardLM {
+        double d_t_L;
+        double d_L_t;
+    };
+    std::vector<StandardLM> std_lms(l_count);
+    for (size_t i = 0; i < l_count; ++i) {
+        std_lms[i].d_t_L = ld.dist_to_landmark[end_node * l_count + i];
+        std_lms[i].d_L_t = ld.dist_from_landmark[end_node * l_count + i];
+    }
+
+    auto get_heuristic = [&](int32_t u) -> double {
+        if (u == end_node) return 0.0;
         double max_h = 0.0;
-        
         for (size_t i = 0; i < l_count; ++i) {
             double d_u_L = ld.dist_to_landmark[u * l_count + i];
-            double d_t_L = ld.dist_to_landmark[t * l_count + i];
-            if (d_u_L != std::numeric_limits<double>::max() && d_t_L != std::numeric_limits<double>::max()) {
-                double diff = d_u_L - d_t_L;
+            if (d_u_L != std::numeric_limits<double>::max() && std_lms[i].d_t_L != std::numeric_limits<double>::max()) {
+                double diff = d_u_L - std_lms[i].d_t_L;
                 if (diff > max_h) max_h = diff;
             }
 
-            double d_L_t = ld.dist_from_landmark[t * l_count + i];
             double d_L_u = ld.dist_from_landmark[u * l_count + i];
-            if (d_L_t != std::numeric_limits<double>::max() && d_L_u != std::numeric_limits<double>::max()) {
-                double diff = d_L_t - d_L_u;
+            if (std_lms[i].d_L_t != std::numeric_limits<double>::max() && d_L_u != std::numeric_limits<double>::max()) {
+                double diff = std_lms[i].d_L_t - d_L_u;
                 if (diff > max_h) max_h = diff;
             }
         }
@@ -155,7 +163,7 @@ std::vector<Node> run_alt(const Graph& graph, const LandmarkData& ld, int32_t st
     };
 
     distances[start_node] = 0.0;
-    double start_h = get_heuristic(start_node, end_node);
+    double start_h = get_heuristic(start_node);
     pq.push({start_h, 0.0, start_node});
 
     while (!pq.empty()) {
@@ -172,7 +180,7 @@ std::vector<Node> run_alt(const Graph& graph, const LandmarkData& ld, int32_t st
                 distances[edge.target_id] = new_dist;
                 previous[edge.target_id] = current_node;
                 
-                double h_heuristic = get_heuristic(edge.target_id, end_node);
+                double h_heuristic = get_heuristic(edge.target_id);
                 double new_cost_f = new_dist + h_heuristic;
                 
                 pq.push({new_cost_f, new_dist, edge.target_id});
@@ -182,7 +190,7 @@ std::vector<Node> run_alt(const Graph& graph, const LandmarkData& ld, int32_t st
 
     std::vector<Node> path;
     if (distances[end_node] == std::numeric_limits<double>::max()) {
-        std::cout << "Nie udało się znaleźć trasy pomiędzy punktami\n";
+        if (VERBOSE) std::cout << "Nie udało się znaleźć trasy pomiędzy punktami\n";
         return path;
     }
 
@@ -194,6 +202,6 @@ std::vector<Node> run_alt(const Graph& graph, const LandmarkData& ld, int32_t st
     path.push_back({graph[start_node].lat, graph[start_node].lon});
     std::reverse(path.begin(), path.end());
 
-    std::cout << "Znaleziono trasę, długość: " << distances[end_node] / 1000.0 << " km\n";
+    if (VERBOSE) std::cout << "Znaleziono trasę, długość: " << distances[end_node] / 1000.0 << " km\n";
     return path;
 }

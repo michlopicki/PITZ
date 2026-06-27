@@ -17,7 +17,8 @@ PITZ/
 │   ├── *.osm.pbf            # Mapa z OpenStreetMap
 │   ├── *.graph              # Zserializowany binarny graf
 │   └── *.landmarks          # Zserializowane landmarki do ALT
-├── include/                 
+├── include/            
+│   ├── global.hpp           # Globalna zmienna VERBOSE
 │   ├── graph_struct.hpp     # Definicje struktur (Node, GraphNode, Edge, Graph)
 │   ├── builder.hpp          # Klasa budująca graf z pbf
 │   ├── benchmark.hpp        # Funkcje do porównywania czasów
@@ -48,9 +49,12 @@ make maps
 ```
 
 ## Run
-
 ```shell
 make
+```
+Lub puść benchmark
+```shell
+make benchmark
 ```
 ### Otwórz wyliczoną trasę w przeglądarce
 wystartuj serwer na porcie 8000
