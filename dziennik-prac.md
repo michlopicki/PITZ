@@ -129,5 +129,12 @@ Wydaje mi się, że problem teraz leży w cache misses, albo wykorzystuje cały 
 
 Nowy pomysł jest taki, że zostwiam 16 wybranych na obwodzie a 16 losuje (może w przyszłości zrobię techniką avoid)
 
+| Algorithm    | Total Time (s) | Avg Time/Query (ms) | Speedup vs Dijkstra |
+|--------------|----------------|---------------------|---------------------|
+| Dijkstra     | 273.75         | 5474.99             | 1.00                |
+| A*           | 84.41          | 1688.12             | 3.24                |
+| ALT          | 49.66          | 993.12              | 5.51                |
+| ALT (Active) | 49.95          | 998.95              | 5.48                |
+| ALT (Bidir)  | 40.74          | 814.78              | 6.72                |
 ---
 ### TODO: Poprawa Cache misses
