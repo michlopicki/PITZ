@@ -43,6 +43,20 @@ void preprocess_landmarks(const Graph& graph, LandmarkData& ld, int k_landmarks)
         }
     }
 
+    // Wybór losowych landmarków
+    std::vector<int32_t> all_nodes;
+    all_nodes.reserve(graph.size());
+    for (size_t i = 0; i < graph.size(); ++i) {
+        all_nodes.push_back(i);
+    }
+
+    std::mt19937 rng(42);
+    std::shuffle(all_nodes.begin(), all_nodes.end(), rng);
+
+    for (int i = 0; i < k_landmarks && i < all_nodes.size(); ++i) {
+        ld.landmark_ids.push_back(all_nodes[i]);
+    }
+
     size_t l_count = ld.landmark_ids.size();
     size_t n_nodes = graph.size();
 

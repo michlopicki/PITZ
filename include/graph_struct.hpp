@@ -2,7 +2,7 @@
 #define PITZ_GRAPH_HPP
 
 #include <vector>
-#include <cstdint>
+#include <string>
 
 // krawędź skierowana
 struct Edge {
@@ -24,5 +24,9 @@ struct Node {
 };
 
 using Graph = std::vector<GraphNode>;
+
+Graph load_graph_from_binary(const std::string& filename);
+
+void build_reverse_graph(const Graph& graph, Graph& rev_graph);
 
 #endif //PITZ_GRAPH_HPP

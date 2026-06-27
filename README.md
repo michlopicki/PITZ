@@ -73,4 +73,5 @@ make clean
 ```
 
 ## Użycie LLM
-Z założenia użyte tylko jako narzędzie do szukania informacji/dokumentacji, jeżeli czegoś jest autorem lub współautorem to piszę o tym w dzienniku prac
+Z założenia użyte tylko jako narzędzie do szukania informacji/dokumentacji i narzędzie do refaktoryzacji, 
+jeżeli czegoś jest autorem, lub współautorem to piszę o tym w dzienniku prac.

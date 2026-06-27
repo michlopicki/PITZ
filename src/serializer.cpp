@@ -101,3 +101,26 @@ bool load_landmarks_from_binary(LandmarkData& ld, const std::string& filename) {
     std::cout << "Wczytano landmarki z pliku!\n";
     return true;
 }
+
+void build_reverse_graph(const Graph& graph, Graph& rev_graph) {
+    size_t n = graph.size();
+    rev_graph.clear();
+    rev_graph.resize(n);
+    
+    // Kopiujemy węzły
+    for (size_t i = 0; i < n; ++i) {
+        rev_graph[i].osm_id = graph[i].osm_id;
+        rev_graph[i].lat = graph[i].lat;
+        rev_graph[i].lon = graph[i].lon;
+    }
+    
+    // Odwracamy krawędzie
+    for (size_t u = 0; u < n; ++u) {
+        for (const Edge& edge : graph[u].edges) {
+            rev_graph[edge.target_id].edges.push_back({
+                static_cast<int32_t>(u),
+                edge.weight
+            });
+        }
+    }
+}

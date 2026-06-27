@@ -92,7 +92,7 @@ wynik dla 50 par losowych punktów na zaklepanych do tego momentu algorytmach:
 
 ---
 ### Active Landmarks
-Zmodyfikowałem ALT tak aby ststycznie wybierał najbardziej przydatne landmarki.
+Zmodyfikowałem ALT tak aby statycznie wybierał najbardziej przydatne landmarki.
 Kilka pierwszych prób pogarszało czas, aż w końcu udało się zbić średni czas o 10 ms.
 Niezbyt dużo, ale zawsze coś.
 
@@ -102,3 +102,32 @@ Niezbyt dużo, ale zawsze coś.
 | A*           | 84.83          | 1696.60             | 3.14                |
 | ALT          | 43.81          | 876.20              | 6.07                |
 | ALT (Active) | 43.28          | 865.61              | 6.15                |
+
+---
+### Dwukierunkowy ALT (dwukierunkowy A* w wersji spójnej)
+
+Coś jest zdecydowanie nie tak bo wyniki po napisaniu dwukierunkowego ALT wyglądają tak:
+
+| Algorithm    | Total Time (s) | Avg Time/Query (ms) | Speedup vs Dijkstra |
+|--------------|----------------|---------------------|---------------------|
+| Dijkstra     | 297.52         | 5950.40             | 1.00                |
+| A*           | 91.59          | 1831.75             | 3.25                |
+| ALT          | 58.59          | 1171.72             | 5.08                |
+| ALT (Active) | 46.93          | 938.68              | 6.34                |
+| ALT (Bidir)  | 45.44          | 908.88              | 6.55                |
+
+Wrócę do wyboru Landmarków
+
+---
+### Wybór Landmarków podejście 3
+Sprawdzam co się stanie jak wybiorę 64 landmarki losowo
+
+To zajęło na studencie 32' i 38GB
+i spowolniło wyniki ... (za to bidir jest teraz szybszy o 100 ms).
+
+Wydaje mi się, że problem teraz leży w cache misses, albo wykorzystuje cały RAM (ale to raczej nie)
+
+Nowy pomysł jest taki, że zostwiam 16 wybranych na obwodzie a 16 losuje (może w przyszłości zrobię techniką avoid)
+
+---
+### TODO: Poprawa Cache misses

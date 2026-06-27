@@ -13,6 +13,7 @@
 #include "a_star.hpp"
 #include "alt.hpp"
 #include "alt_active_ld.hpp"
+#include "alt_bidir.hpp"
 
 int main(int argc, char* argv[]) {
     bool benchmark_arg = false;
@@ -45,6 +46,10 @@ int main(int argc, char* argv[]) {
         build_graph_from_pbf(my_graph, pbf_file);
         save_graph_to_binary(my_graph, bin_file);
     }
+    
+    Graph rev_graph;
+    std::cout << "Buduję graf odwrotny...\n";
+    build_reverse_graph(my_graph, rev_graph);
 
     // PREPROCESSING LUB ŁADOWANIE LANDMARKÓW
     if (std::filesystem::exists(lm_file)) {
@@ -58,7 +63,7 @@ int main(int argc, char* argv[]) {
 
     // BENCHMARK?
     if (benchmark_arg) {
-        run_benchmark(my_graph, my_landmarks, 50);
+        run_benchmark(my_graph, rev_graph, my_landmarks, 50);
         return 0;
     }
 
@@ -86,6 +91,9 @@ int main(int argc, char* argv[]) {
 
     time = time_of_algorithm([&](){path = run_alt_active_ld(my_graph, my_landmarks, start_id, end_id, 4);});
     std::cout << "Czas wyliczenia najkrótszej trasy ALT (Active): " << time << " s\n";
+
+    time = time_of_algorithm([&](){path = run_alt_bidir(my_graph, rev_graph, my_landmarks, start_id, end_id, 4);});
+    std::cout << "Czas wyliczenia najkrótszej trasy ALT (Bidir Consistent): " << time << " s\n";
         
     // Zapis do GeoJSON
     save_to_geojson(path, geojson_file);
