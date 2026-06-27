@@ -91,3 +91,14 @@ wynik dla 50 par losowych punktów na zaklepanych do tego momentu algorytmach:
 | ALT       | 45.87          | 917.41              | 6.03x               |
 
 ---
+### Active Landmarks
+Zmodyfikowałem ALT tak aby ststycznie wybierał najbardziej przydatne landmarki.
+Kilka pierwszych prób pogarszało czas, aż w końcu udało się zbić średni czas o 10 ms.
+Niezbyt dużo, ale zawsze coś.
+
+| Algorithm    | Total Time (s) | Avg Time/Query (ms) | Speedup vs Dijkstra |
+|--------------|----------------|---------------------|---------------------|
+| Dijkstra     | 266.01         | 5320.15             | 1.00                |
+| A*           | 84.83          | 1696.60             | 3.14                |
+| ALT          | 43.81          | 876.20              | 6.07                |
+| ALT (Active) | 43.28          | 865.61              | 6.15                |

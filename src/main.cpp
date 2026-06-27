@@ -83,6 +83,9 @@ int main(int argc, char* argv[]) {
 
     time = time_of_algorithm([&](){path = run_alt(my_graph, my_landmarks, start_id, end_id);});
     std::cout << "Czas wyliczenia najkrótszej trasy ALT: " << time << " s\n";
+
+    time = time_of_algorithm([&](){path = run_alt_active_ld(my_graph, my_landmarks, start_id, end_id, 4);});
+    std::cout << "Czas wyliczenia najkrótszej trasy ALT (Active): " << time << " s\n";
         
     // Zapis do GeoJSON
     save_to_geojson(path, geojson_file);
