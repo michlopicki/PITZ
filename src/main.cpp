@@ -14,6 +14,7 @@
 #include "alt.hpp"
 #include "alt_active_ld.hpp"
 #include "alt_bidir.hpp"
+#include "alt_bidir_active.hpp"
 
 int main(int argc, char* argv[]) {
     bool benchmark_arg = false;
@@ -44,6 +45,7 @@ int main(int argc, char* argv[]) {
     } else {
         std::cout << "Brak pliku binarnego. Buduję graf z PBF...\n";
         build_graph_from_pbf(my_graph, pbf_file);
+        reorder_graph_morton(my_graph);
         save_graph_to_binary(my_graph, bin_file);
     }
     
@@ -61,9 +63,12 @@ int main(int argc, char* argv[]) {
         save_landmarks_to_binary(my_landmarks, lm_file);
     }
 
+    RoutingState state;
+    state.resize(my_graph.size());
+
     // BENCHMARK?
     if (benchmark_arg) {
-        run_benchmark(my_graph, rev_graph, my_landmarks, 50);
+        run_benchmark(my_graph, rev_graph, my_landmarks, state, 1000);
         return 0;
     }
 
@@ -80,21 +85,24 @@ int main(int argc, char* argv[]) {
     std::vector<Node> path;
     double time;
 
-    time = time_of_algorithm([&](){path = run_dijkstra(my_graph, start_id, end_id);});
+    time = time_of_algorithm([&](){path = run_dijkstra(my_graph, start_id, end_id, state);});
     std::cout << "Czas wyliczenia najkrótszej trasy Dijkstra: " << time << " s\n";
 
-    time = time_of_algorithm([&](){path = run_a_star(my_graph, start_id, end_id);});
+    time = time_of_algorithm([&](){path = run_a_star(my_graph, start_id, end_id, state);});
     std::cout << "Czas wyliczenia najkrótszej trasy A*: " << time << " s\n";
 
-    time = time_of_algorithm([&](){path = run_alt(my_graph, my_landmarks, start_id, end_id);});
+    time = time_of_algorithm([&](){path = run_alt(my_graph, my_landmarks, start_id, end_id, state);});
     std::cout << "Czas wyliczenia najkrótszej trasy ALT: " << time << " s\n";
 
-    time = time_of_algorithm([&](){path = run_alt_active_ld(my_graph, my_landmarks, start_id, end_id, 4);});
+    time = time_of_algorithm([&](){path = run_alt_active_ld(my_graph, my_landmarks, start_id, end_id, 4, state);});
     std::cout << "Czas wyliczenia najkrótszej trasy ALT (Active): " << time << " s\n";
 
-    time = time_of_algorithm([&](){path = run_alt_bidir(my_graph, rev_graph, my_landmarks, start_id, end_id, 4);});
-    std::cout << "Czas wyliczenia najkrótszej trasy ALT (Bidir Consistent): " << time << " s\n";
-        
+    time = time_of_algorithm([&](){ path = run_alt_bidir(my_graph, rev_graph, my_landmarks, start_id, end_id, state); });
+    std::cout << "Czas wyliczenia najkrótszej trasy ALT (Bidir): " << time << " s\n";
+
+    time = time_of_algorithm([&](){ path = run_alt_bidir_active(my_graph, rev_graph, my_landmarks, start_id, end_id, 4, state); });
+    std::cout << "Czas wyliczenia najkrótszej trasy ALT (Bidir & Active): " << time << " s\n";
+
     // Zapis do GeoJSON
     save_to_geojson(path, geojson_file);
     std::cout << "Trasa wyznaczona i zaktualizowana w przeglądarce.\n";

@@ -6,58 +6,64 @@
 #include "map_tools.hpp"
 #include "global.hpp"
 
-std::vector<Node> run_a_star(const Graph& graph, int32_t start_node, int32_t end_node) {
+std::vector<Node> run_a_star(const Graph& graph, int32_t start_node, int32_t end_node, RoutingState& state) {
+    if (start_node == end_node) {
+        return {{graph[start_node].lat, graph[start_node].lon}};
+    }
+    
     std::priority_queue<
         std::tuple<double, double, int32_t>,
         std::vector<std::tuple<double, double, int32_t>>,
         std::greater<std::tuple<double, double, int32_t>>
     > pq;
 
-    std::vector<double> distances(graph.size(), std::numeric_limits<double>::max());
-    std::vector<int32_t> previous(graph.size(), -1);
+    double target_lat = graph[end_node].lat;
+    double target_lon = graph[end_node].lon;
 
-    distances[start_node] = 0.0;
+    state.dist_f[start_node] = 0.0;
+    state.touched_f.push_back(start_node);
     pq.push({0.0, 0.0, start_node});
 
     while (!pq.empty()) {
-        auto [cost_function, current_dist, current_node] = pq.top();
+        auto [f, d, u] = pq.top();
         pq.pop();
 
-        if (current_node == end_node) break;
-        if (current_dist > distances[current_node]) continue;
+        if (u == end_node) break;
+        if (d > state.dist_f[u]) continue;
+        state.visited_f[u] = true;
 
-        for (const Edge& edge : graph[current_node].edges) {
-            double new_dist = current_dist + edge.weight;
+        for (const Edge& edge : graph[u].edges) {
+            int32_t v = edge.target_id;
+            double new_dist = state.dist_f[u] + edge.weight;
 
-            if (new_dist < distances[edge.target_id]) {
-                distances[edge.target_id] = new_dist;
-                previous[edge.target_id] = current_node;
-                double h_heuristic = calculate_distance(
-                    graph[edge.target_id].lat, graph[edge.target_id].lon,
-                    graph[end_node].lat, graph[end_node].lon
-                );
-                double new_cost_f = new_dist + h_heuristic;
-                pq.push({new_cost_f, new_dist, edge.target_id});
+            if (new_dist < state.dist_f[v]) {
+                if (state.dist_f[v] == std::numeric_limits<double>::max()) {
+                    state.touched_f.push_back(v);
+                }
+                state.dist_f[v] = new_dist;
+                state.parent_f[v] = u;
+                
+                double h = calculate_distance(graph[v].lat, graph[v].lon, target_lat, target_lon);
+                pq.push({new_dist + h, new_dist, v});
             }
         }
     }
 
-    // ODTWARZANIE TRASY
     std::vector<Node> path;
-
-    if (distances[end_node] == std::numeric_limits<double>::max()) {
+    if (state.dist_f[end_node] == std::numeric_limits<double>::max()) {
         if (VERBOSE) std::cout << "Nie udało się znaleźć trasy pomiędzy punktami\n";
+        state.cleanup();
         return path;
     }
 
     int32_t current = end_node;
-    while (current != start_node) {
+    while (current != -1) {
         path.push_back({graph[current].lat, graph[current].lon});
-        current = previous[current];
+        current = state.parent_f[current];
     }
-    path.push_back({graph[start_node].lat, graph[start_node].lon});
+    
     std::reverse(path.begin(), path.end());
-
-    if (VERBOSE) std::cout << "Znaleziono trasę, długość: " << distances[end_node] / 1000.0 << " km\n";
+    if (VERBOSE) std::cout << "Znaleziono trasę, długość: " << state.dist_f[end_node] / 1000.0 << " km\n";
+    state.cleanup();
     return path;
 }

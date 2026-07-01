@@ -6,7 +6,11 @@
 #include <algorithm>
 #include <tuple>
 
-std::vector<Node> run_alt_active_ld(const Graph& graph, const LandmarkData& ld, int32_t start_node, int32_t end_node, int active_count) {
+std::vector<Node> run_alt_active_ld(const Graph& graph, const LandmarkData& ld, int32_t start_node, int32_t end_node, int active_count, RoutingState& state) {
+    if (start_node == end_node) {
+        return {{graph[start_node].lat, graph[start_node].lon}};
+    }
+
     std::priority_queue<
         std::tuple<double, double, int32_t>,
         std::vector<std::tuple<double, double, int32_t>>,
@@ -14,8 +18,6 @@ std::vector<Node> run_alt_active_ld(const Graph& graph, const LandmarkData& ld, 
     > pq;
 
     size_t n_nodes = graph.size();
-    std::vector<double> distances(n_nodes, std::numeric_limits<double>::max());
-    std::vector<int32_t> previous(n_nodes, -1);
     
     size_t l_count = ld.landmark_ids.size();
 
@@ -63,7 +65,7 @@ std::vector<Node> run_alt_active_ld(const Graph& graph, const LandmarkData& ld, 
         active_lms.push_back({idx, dtL, dLt});
     }
 
-    auto get_heuristic = [&](int32_t u) -> double {
+    auto pi_f = [&](int32_t u) -> double {
         if (u == end_node) return 0.0;
         double max_h = 0.0;
         
@@ -83,46 +85,51 @@ std::vector<Node> run_alt_active_ld(const Graph& graph, const LandmarkData& ld, 
         return max_h;
     };
 
-    distances[start_node] = 0.0;
-    double start_h = get_heuristic(start_node);
+    state.dist_f[start_node] = 0.0;
+    state.touched_f.push_back(start_node);
+    double start_h = pi_f(start_node);
     pq.push({start_h, 0.0, start_node});
 
     while (!pq.empty()) {
-        auto [cost_function, current_dist, current_node] = pq.top();
+        auto [f, d, u] = pq.top();
         pq.pop();
 
-        if (current_node == end_node) break;
-        if (current_dist > distances[current_node]) continue;
+        if (u == end_node) break;
+        if (d > state.dist_f[u]) continue;
+        state.visited_f[u] = true;
 
-        for (const Edge& edge : graph[current_node].edges) {
-            double new_dist = current_dist + edge.weight;
+        for (const Edge& edge : graph[u].edges) {
+            int32_t v = edge.target_id;
+            double new_dist = state.dist_f[u] + edge.weight;
 
-            if (new_dist < distances[edge.target_id]) {
-                distances[edge.target_id] = new_dist;
-                previous[edge.target_id] = current_node;
+            if (new_dist < state.dist_f[v]) {
+                if (state.dist_f[v] == std::numeric_limits<double>::max()) {
+                    state.touched_f.push_back(v);
+                }
+                state.dist_f[v] = new_dist;
+                state.parent_f[v] = u;
                 
-                double h_heuristic = get_heuristic(edge.target_id);
-                double new_cost_f = new_dist + h_heuristic;
-                
-                pq.push({new_cost_f, new_dist, edge.target_id});
+                double h = pi_f(v);
+                pq.push({new_dist + h, new_dist, v});
             }
         }
     }
 
     std::vector<Node> path;
-    if (distances[end_node] == std::numeric_limits<double>::max()) {
+    if (state.dist_f[end_node] == std::numeric_limits<double>::max()) {
         if (VERBOSE) std::cout << "Nie udało się znaleźć trasy pomiędzy punktami\n";
+        state.cleanup();
         return path;
     }
 
     int32_t current = end_node;
-    while (current != start_node) {
+    while (current != -1) {
         path.push_back({graph[current].lat, graph[current].lon});
-        current = previous[current];
+        current = state.parent_f[current];
     }
-    path.push_back({graph[start_node].lat, graph[start_node].lon});
     std::reverse(path.begin(), path.end());
 
-    if (VERBOSE) std::cout << "Znaleziono trasę, długość: " << distances[end_node] / 1000.0 << " km\n";
+    if (VERBOSE) std::cout << "Znaleziono trasę, długość: " << state.dist_f[end_node] / 1000.0 << " km\n";
+    state.cleanup();
     return path;
 }

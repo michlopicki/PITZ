@@ -7,69 +7,37 @@
 #include <tuple>
 #include <cmath>
 
-std::vector<Node> run_alt_bidir(const Graph& graph, const Graph& rev_graph, const LandmarkData& ld, int32_t start_node, int32_t end_node, int active_count) {
+std::vector<Node> run_alt_bidir(const Graph& graph, const Graph& rev_graph, const LandmarkData& ld, int32_t start_node, int32_t end_node, RoutingState& state) {
     if (start_node == end_node) {
         return {{graph[start_node].lat, graph[start_node].lon}};
     }
 
     size_t l_count = ld.landmark_ids.size();
 
-    // Statyczny wybór aktywnych landmarków
-    std::vector<std::pair<double, size_t>> candidates;
+    struct LMInfo { int index; double d_t_L; double d_L_t; double d_s_L; double d_L_s; };
+    std::vector<LMInfo> std_lms(l_count);
     for (size_t i = 0; i < l_count; ++i) {
-        double d_s_L = ld.dist_to_landmark[start_node * l_count + i];
-        double d_t_L = ld.dist_to_landmark[end_node * l_count + i];
-        double bound_1 = 0.0;
-        if (d_s_L != std::numeric_limits<double>::max() && d_t_L != std::numeric_limits<double>::max()) {
-            bound_1 = d_s_L - d_t_L;
-        }
-
-        double d_L_t = ld.dist_from_landmark[end_node * l_count + i];
-        double d_L_s = ld.dist_from_landmark[start_node * l_count + i];
-        double bound_2 = 0.0;
-        if (d_L_t != std::numeric_limits<double>::max() && d_L_s != std::numeric_limits<double>::max()) {
-            bound_2 = d_L_t - d_L_s;
-        }
-
-        double bound = std::max(bound_1, bound_2);
-        candidates.push_back({bound, i});
-    }
-
-    std::sort(candidates.rbegin(), candidates.rend());
-    
-    int actual_active = std::min((int)l_count, active_count);
-    
-    struct ActiveLM {
-        size_t index;
-        double dtL, dLt, dsL, dLs;
-    };
-    std::vector<ActiveLM> active_lms;
-    active_lms.reserve(actual_active);
-    for (int i = 0; i < actual_active; ++i) {
-        size_t idx = candidates[i].second;
-        active_lms.push_back({
-            idx,
-            ld.dist_to_landmark[end_node * l_count + idx],
-            ld.dist_from_landmark[end_node * l_count + idx],
-            ld.dist_to_landmark[start_node * l_count + idx],
-            ld.dist_from_landmark[start_node * l_count + idx]
-        });
+        std_lms[i] = { 
+            (int)i, 
+            ld.dist_to_landmark[end_node * l_count + i], 
+            ld.dist_from_landmark[end_node * l_count + i],
+            ld.dist_to_landmark[start_node * l_count + i], 
+            ld.dist_from_landmark[start_node * l_count + i]
+        };
     }
 
     // Funkcje heurystyczne
     auto pi_f = [&](int32_t u) -> double {
         if (u == end_node) return 0.0;
         double max_h = 0.0;
-        for (const auto& alm : active_lms) {
+        for (const auto& alm : std_lms) {
             double duL = ld.dist_to_landmark[u * l_count + alm.index];
-            if (duL != std::numeric_limits<double>::max() && alm.dtL != std::numeric_limits<double>::max()) {
-                double diff = duL - alm.dtL;
-                if (diff > max_h) max_h = diff;
+            if (duL != std::numeric_limits<double>::max() && alm.d_t_L != std::numeric_limits<double>::max()) {
+                max_h = std::max(max_h, duL - alm.d_t_L);
             }
             double dLu = ld.dist_from_landmark[u * l_count + alm.index];
-            if (alm.dLt != std::numeric_limits<double>::max() && dLu != std::numeric_limits<double>::max()) {
-                double diff = alm.dLt - dLu;
-                if (diff > max_h) max_h = diff;
+            if (alm.d_L_t != std::numeric_limits<double>::max() && dLu != std::numeric_limits<double>::max()) {
+                max_h = std::max(max_h, alm.d_L_t - dLu);
             }
         }
         return max_h;
@@ -78,16 +46,14 @@ std::vector<Node> run_alt_bidir(const Graph& graph, const Graph& rev_graph, cons
     auto pi_b = [&](int32_t v) -> double {
         if (v == start_node) return 0.0;
         double max_h = 0.0;
-        for (const auto& alm : active_lms) {
+        for (const auto& alm : std_lms) {
             double dvL = ld.dist_to_landmark[v * l_count + alm.index];
-            if (alm.dsL != std::numeric_limits<double>::max() && dvL != std::numeric_limits<double>::max()) {
-                double diff = alm.dsL - dvL;
-                if (diff > max_h) max_h = diff;
+            if (alm.d_s_L != std::numeric_limits<double>::max() && dvL != std::numeric_limits<double>::max()) {
+                max_h = std::max(max_h, alm.d_s_L - dvL);
             }
             double dLv = ld.dist_from_landmark[v * l_count + alm.index];
-            if (dLv != std::numeric_limits<double>::max() && alm.dLs != std::numeric_limits<double>::max()) {
-                double diff = dLv - alm.dLs;
-                if (diff > max_h) max_h = diff;
+            if (dLv != std::numeric_limits<double>::max() && alm.d_L_s != std::numeric_limits<double>::max()) {
+                max_h = std::max(max_h, dLv - alm.d_L_s);
             }
         }
         return max_h;
@@ -105,23 +71,18 @@ std::vector<Node> run_alt_bidir(const Graph& graph, const Graph& rev_graph, cons
         return 0.5 * (pi_b(v) - pi_f(v)) + 0.5 * pi_f_s;
     };
 
-    // Dwukierunkowe wyszukiwanie
-    size_t n_nodes = graph.size();
-    std::vector<double> dist_f(n_nodes, std::numeric_limits<double>::max());
-    std::vector<double> dist_b(n_nodes, std::numeric_limits<double>::max());
-    std::vector<int32_t> parent_f(n_nodes, -1);
-    std::vector<int32_t> parent_b(n_nodes, -1);
-    std::vector<bool> visited_f(n_nodes, false);
-    std::vector<bool> visited_b(n_nodes, false);
-
+    // Inicjalizacja dwukierunkowego wyszukiwania
+    
     std::priority_queue<
         std::tuple<double, double, int32_t>,
         std::vector<std::tuple<double, double, int32_t>>,
         std::greater<std::tuple<double, double, int32_t>>
     > q_f, q_b;
 
-    dist_f[start_node] = 0.0;
-    dist_b[end_node] = 0.0;
+    state.dist_f[start_node] = 0.0;
+    state.touched_f.push_back(start_node);
+    state.dist_b[end_node] = 0.0;
+    state.touched_b.push_back(end_node);
 
     double p_f_t = p_f(end_node);
     double p_b_t_val = p_b(end_node);
@@ -145,54 +106,58 @@ std::vector<Node> run_alt_bidir(const Graph& graph, const Graph& rev_graph, cons
             auto [k, d, u] = q_f.top();
             q_f.pop();
 
-            if (d > dist_f[u]) continue;
-            visited_f[u] = true;
+            if (state.visited_f[u]) continue;
+            state.visited_f[u] = true;
+
+            if (state.visited_b[u]) {
+                double path_len = state.dist_f[u] + state.dist_b[u];
+                if (path_len < mu) {
+                    mu = path_len;
+                    best_u = u;
+                    best_v = u;
+                }
+            }
 
             for (const Edge& edge : graph[u].edges) {
                 int32_t v = edge.target_id;
                 double new_dist = d + edge.weight;
 
-                if (new_dist < dist_f[v]) {
-                    dist_f[v] = new_dist;
-                    parent_f[v] = u;
-                    q_f.push({new_dist + p_f(v), new_dist, v});
-                }
-                
-                // Aktualizacja mu
-                if (dist_b[v] != std::numeric_limits<double>::max()) {
-                    double path_len = dist_f[u] + edge.weight + dist_b[v];
-                    if (path_len < mu) {
-                        mu = path_len;
-                        best_u = u;
-                        best_v = v;
+                if (new_dist < state.dist_f[v]) {
+                    if (state.dist_f[v] == std::numeric_limits<double>::max()) {
+                        state.touched_f.push_back(v);
                     }
+                    state.dist_f[v] = new_dist;
+                    state.parent_f[v] = u;
+                    q_f.push({new_dist + p_f(v), new_dist, v});
                 }
             }
         } else {
             auto [k, d, v] = q_b.top();
             q_b.pop();
 
-            if (d > dist_b[v]) continue;
-            visited_b[v] = true;
+            if (state.visited_b[v]) continue;
+            state.visited_b[v] = true;
+
+            if (state.visited_f[v]) {
+                double path_len = state.dist_f[v] + state.dist_b[v];
+                if (path_len < mu) {
+                    mu = path_len;
+                    best_u = v;
+                    best_v = v;
+                }
+            }
 
             for (const Edge& edge : rev_graph[v].edges) {
                 int32_t u = edge.target_id;
                 double new_dist = d + edge.weight;
 
-                if (new_dist < dist_b[u]) {
-                    dist_b[u] = new_dist;
-                    parent_b[u] = v;
-                    q_b.push({new_dist + p_b(u), new_dist, u});
-                }
-
-                // Aktualizacja mu
-                if (dist_f[u] != std::numeric_limits<double>::max()) {
-                    double path_len = dist_f[u] + edge.weight + dist_b[v];
-                    if (path_len < mu) {
-                        mu = path_len;
-                        best_u = u;
-                        best_v = v;
+                if (new_dist < state.dist_b[u]) {
+                    if (state.dist_b[u] == std::numeric_limits<double>::max()) {
+                        state.touched_b.push_back(u);
                     }
+                    state.dist_b[u] = new_dist;
+                    state.parent_b[u] = v;
+                    q_b.push({new_dist + p_b(u), new_dist, u});
                 }
             }
         }
@@ -201,30 +166,30 @@ std::vector<Node> run_alt_bidir(const Graph& graph, const Graph& rev_graph, cons
     std::vector<Node> path;
     if (mu == std::numeric_limits<double>::max() || best_u == -1 || best_v == -1) {
         if (VERBOSE) std::cout << "Nie udało się znaleźć trasy pomiędzy punktami\n";
+        state.cleanup();
         return path;
     }
 
-    // Odtwarzanie trasy
+    // Odtwarzanie ścieżki
     std::vector<Node> path_f;
     int32_t curr = best_u;
-    while (curr != -1 && curr != start_node) {
+    while (curr != -1) {
         path_f.push_back({graph[curr].lat, graph[curr].lon});
-        curr = parent_f[curr];
+        curr = state.parent_f[curr];
     }
-    path_f.push_back({graph[start_node].lat, graph[start_node].lon});
     std::reverse(path_f.begin(), path_f.end());
 
     std::vector<Node> path_b;
-    curr = best_v;
-    while (curr != -1 && curr != end_node) {
+    curr = state.parent_b[best_v];
+    while (curr != -1) {
         path_b.push_back({graph[curr].lat, graph[curr].lon});
-        curr = parent_b[curr];
+        curr = state.parent_b[curr];
     }
-    path_b.push_back({graph[end_node].lat, graph[end_node].lon});
 
     path = path_f;
     path.insert(path.end(), path_b.begin(), path_b.end());
 
     if (VERBOSE) std::cout << "Znaleziono trasę, długość: " << mu / 1000.0 << " km\n";
+    state.cleanup();
     return path;
 }

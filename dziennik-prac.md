@@ -108,13 +108,13 @@ Niezbyt dużo, ale zawsze coś.
 
 Coś jest zdecydowanie nie tak bo wyniki po napisaniu dwukierunkowego ALT wyglądają tak:
 
-| Algorithm    | Total Time (s) | Avg Time/Query (ms) | Speedup vs Dijkstra |
-|--------------|----------------|---------------------|---------------------|
-| Dijkstra     | 297.52         | 5950.40             | 1.00                |
-| A*           | 91.59          | 1831.75             | 3.25                |
-| ALT          | 58.59          | 1171.72             | 5.08                |
-| ALT (Active) | 46.93          | 938.68              | 6.34                |
-| ALT (Bidir)  | 45.44          | 908.88              | 6.55                |
+| Algorithm          | Total Time (s) | Avg Time/Query (ms) | Speedup vs Dijkstra |
+|--------------------|----------------|---------------------|---------------------|
+| Dijkstra           | 297.52         | 5950.40             | 1.00                |
+| A*                 | 91.59          | 1831.75             | 3.25                |
+| ALT                | 58.59          | 1171.72             | 5.08                |
+| ALT (Active)       | 46.93          | 938.68              | 6.34                |
+| ALT (Bidir Active) | 45.44          | 908.88              | 6.55                |
 
 Wrócę do wyboru Landmarków
 
@@ -129,12 +129,56 @@ Wydaje mi się, że problem teraz leży w cache misses, albo wykorzystuje cały 
 
 Nowy pomysł jest taki, że zostwiam 16 wybranych na obwodzie a 16 losuje (może w przyszłości zrobię techniką avoid)
 
-| Algorithm    | Total Time (s) | Avg Time/Query (ms) | Speedup vs Dijkstra |
-|--------------|----------------|---------------------|---------------------|
-| Dijkstra     | 273.75         | 5474.99             | 1.00                |
-| A*           | 84.41          | 1688.12             | 3.24                |
-| ALT          | 49.66          | 993.12              | 5.51                |
-| ALT (Active) | 49.95          | 998.95              | 5.48                |
-| ALT (Bidir)  | 40.74          | 814.78              | 6.72                |
+| Algorithm          | Total Time (s) | Avg Time/Query (ms) | Speedup vs Dijkstra |
+|--------------------|----------------|---------------------|---------------------|
+| Dijkstra           | 273.75         | 5474.99             | 1.00                |
+| A*                 | 84.41          | 1688.12             | 3.24                |
+| ALT                | 49.66          | 993.12              | 5.51                |
+| ALT (Active)       | 49.95          | 998.95              | 5.48                |
+| ALT (Bidir Active) | 40.74          | 814.78              | 6.72                |
 ---
-### TODO: Poprawa Cache misses
+### Poprawa Cache misses
+#### 1. Zmiana numeracji wierzchołków algorytmem Mortona *Pomysł i pomoc w realizacji - LLM* 
+Zmiana numeracji wierzchołków tak, aby sąsiadujące geograficznie wierzchołki miały bliski numer.
+Po zmianie numeracji wszystko poza bidirectional się poprawiło i to całkiem sporo (ALT z ~1s na ~0.6s).
+
+| Algorithm          | Total Time (s) | Avg Time/Query (ms) | Speedup vs Dijkstra |
+|--------------------|----------------|---------------------|---------------------|
+| Dijkstra           | 240.34         | 4806.79             | 1.00                |
+| A*                 | 61.17          | 1223.41             | 3.93                |
+| ALT                | 31.82          | 636.44              | 7.55                |
+| ALT (Active)       | 30.04          | 600.72              | 8.00                |
+| ALT (Bidir Active) | 40.86          | 817.14              | 5.88                |
+
+#### 2. Tworzenie wektorów raz w main 
+Drugi pomysł jest taki, żeby wektory tworzyć w mainie raz (narzut przy tworzeniu wektorów jest spory).
+Dodatkowo zapisywać które wierzchołki zmieniłem i resetuje po każdym algorytmie.
+To była bardzo duża refaktoryzacja, więc przy mechanicznych czynnościach pomógł mi LLM.
+
+| Algorithm          | Total Time (s) | Avg Time/Query (ms) | Speedup vs Dijkstra |
+|--------------------|----------------|---------------------|---------------------|
+| Dijkstra           | 220.83         | 4416.58             | 1.00                |
+| A*                 | 49.13          | 982.65              | 4.49                |
+| ALT                | 8.72           | 174.36              | 25.33               |
+| ALT (Active)       | 12.06          | 241.14              | 18.32               |
+| ALT (Bidir Active) | 7.67           | 153.34              | 28.80               |
+
+Elegancko, osiągnąłem prawie 30 krotne przyspiesznie względem dijkstry.
+Coś dalej jest nie tak z wyborem aktywnych landmarków, bo spowalnia to algorytm (chyba coś robię źle).
+Sprawdzę jak szybko działa bidir bez aktywnych landmarków
+
+| Algorithm          | Total Time (s) | Avg Time/Query (ms) | Speedup vs Dijkstra |
+|--------------------|----------------|---------------------|---------------------|
+| Dijkstra           | 216.98         | 4339.69             | 1.00                |
+| A*                 | 47.50          | 950.03              | 4.57                |
+| ALT                | 8.79           | 175.81              | 24.68               |
+| ALT (Active)       | 11.84          | 236.85              | 18.32               |
+| ALT (Bidir)        | 8.78           | 175.68              | 24.70               |
+| ALT (Bidir Active) | 7.68           | 153.57              | 28.26               |
+
+#### 3. Sąsiedzi
+Dodatkowo można by zmienić strukturę trzymania grafu na pojedynczy vector z sąsiadami i vector początków.
+To by spowodowało dużą oszczędność pamięci (bo graf jest rzadki).
+Już tego nie będę zmieniał bo by trzeba zrobić nową refaktoryzację, a z wyników jestem dość zadowolony.
+
+----------------------------
