@@ -68,7 +68,7 @@ int main(int argc, char* argv[]) {
 
     // BENCHMARK?
     if (benchmark_arg) {
-        run_benchmark(my_graph, rev_graph, my_landmarks, state, 1000);
+        run_benchmark(my_graph, rev_graph, my_landmarks, state, 100);
         return 0;
     }
 

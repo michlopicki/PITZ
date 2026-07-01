@@ -24,5 +24,5 @@ maps:
 	wget -O data/poland.osm.pbf https://download.geofabrik.de/europe/poland-latest.osm.pbf
 	
 	# MAŁOPOLSKA
-	wget -O data/malopolska.osm.pbf https://download.geofabrik.de/europe/poland/malopolskie-latest.osm.pbf
+	#wget -O data/malopolska.osm.pbf https://download.geofabrik.de/europe/poland/malopolskie-latest.osm.pbf
 

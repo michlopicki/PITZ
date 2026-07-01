@@ -7,8 +7,13 @@ Docelowo będzie to biblioteczka różnych algorytmów nawigacyjnych.
 
 Wyznaczoną trasę zapisuję do pliku `GeoJSON` więc można ją wyświetlić na mapie w przeglądarce.
 
+Program można uruchomić w dwóch trybach:
+
+- podstawowy - wylicza trasę pomiędzy punktami (wszystkimi algorytmami z podaniem czasu) i wyświetla ją w przeglądarce.
+- benchmark - testowanie czasu algorytmów i ich wariantów na losowych parach punktów
+
 ## Cel projektu
-Porównanie kilku różnych algorytmów wyznaczających trasy i przetestowanie ich na różnych mapach. 
+Porównanie kilku różnych algorytmów (i heurystyk) wyznaczających trasy pomiędzy punktami w Polsce. 
 
 ## Struktura projektu
 ```
@@ -25,44 +30,53 @@ PITZ/
 │   ├── map_tools.hpp        # Dodatkowe narzędzia
 │   ├── serializer.hpp       # Funkcje do zapisu/odczytu binarnego grafu
 │   ├── web_tools.hpp        # Funkcje do rysowania mapy na stronie
-│   │                        # Funkcje szukająca najkrótszej trasy:
+│   │                        # Funkcje szukająca najkrótszej trasy z poszczególnymi algorytmami:
 │   ├── dijkstra.hpp
 │   ├── a_star.hpp
-│   └── alt.hpp
-│
+│   ├── alt.hpp
+│   ├── alt_active_ld.hpp
+│   ├── alt_bidir.hpp
+│   └── alt_bidir_active.hpp
 ├── src/                     
 │   ├── main.cpp             # Główna logika
 │   ├── *.cpp                # Odpowiednie implementacje funkcji
-├── web/                     
+├── web/     
+│   ├── index.html           # HTML do wyświetlania trasy na mapie na stronie             
 │   └── route.geojson        # Wynikowy plik trasy wyświetlany na stronie
 │
 ├── README.md                # Cel, zakres, instrukcja uruchomienia, opis danych
 ├── dziennik-prac.md         # Luźne obserwacje, decyzje projektowe, ślepe uliczki
-├── raport-z-eksperymentow.md# Krótki dokument opisujący metodykę, analizę wyników i wnioski z przeprowadzonych prób
 └── koncowe-podsumowanie.md  # Wnioski, ograniczenia rozwiązania, pomysły na dalszy rozwój
 ```
 
 ## Przed uruchomieniem
-pobierz potrzebne mapy:
+zainstaluj [protozero](https://github.com/mapbox/protozero) i 
+[libosmium](https://github.com/osmcode/libosmium) -> 
+[instrukcja](https://osmcode.org/libosmium/manual.html)
+
+pobierz potrzebne mapy (POLSKA):
 ```shell
 make maps
 ```
 
 ## Run
+Przy pierwszym uruchomieniu zostanie sparsowany plik pbf i wykonany preprocessing ALT, przy kolejnych graf i landmarki będą wczytywane z pliku binarnego.
+
+Aby urchomić w wersji liczenia trasy pomiędzy dwoma punktami i wyświetlenia w przeglądarce
 ```shell
 make
 ```
-Lub puść benchmark
+Lub puść benchmark (domyślnie 100 testów na losowych parach punktów)
 ```shell
 make benchmark
 ```
 ### Otwórz wyliczoną trasę w przeglądarce
-wystartuj serwer na porcie 8000
+Wystartuj serwer na porcie 8000
 ```shell
 cd web
 python3 -m http.server 8000
 ```
-otwórz stronę na lokalnym serwerze
+Otwórz stronę na lokalnym serwerze
 ```shell
 cd web
 open http://localhost:8000
