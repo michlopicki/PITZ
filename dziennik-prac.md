@@ -181,4 +181,18 @@ Dodatkowo można by zmienić strukturę trzymania grafu na pojedynczy vector z s
 To by spowodowało dużą oszczędność pamięci (bo graf jest rzadki).
 Już tego nie będę zmieniał bo by trzeba zrobić nową refaktoryzację, a z wyników jestem dość zadowolony.
 
+W ogóle trzeba było nad tym pomyśleć na początku, bo teraz każda zmiana struktur dość dużo kosztuje
+
 ----------------------------
+
+## Ostateczne wyniki
+Oto ostateczne wyniki na 1000 testów puszczonych na serwerze studenckim:
+
+| Algorithm          | Total Time (s) | Avg Time/Query (ms) | Speedup vs Dijkstra |
+|--------------------|----------------|---------------------|---------------------|
+| Dijkstra           | 4829.39        | 4829.39             | 1.00                |
+| A*                 | 1219.02        | 1219.02             | 3.96                |
+| ALT                | 395.14         | 395.14              | 12.22               |
+| ALT (Active)       | 405.42         | 405.42              | 11.91               |
+| ALT (Bidir)        | 205.18         | 205.18              | 23.54               |
+| ALT (Bidir Active) | 180.22         | 180.22              | 26.80               |
